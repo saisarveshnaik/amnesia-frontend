@@ -7,6 +7,8 @@ import {
   Heart,
   Loader2,
   MapPin,
+  Minus,
+  Plus,
   Smartphone,
   Tv,
   X,
@@ -22,6 +24,12 @@ import ProductCard from './components/ProductCard'
 import SectionHeading from './components/SectionHeading'
 import { getAuthToken, getStoredUser } from './auth/storage'
 import {
+  BUSINESS_PRICE_PER_SEAT,
+  MAX_BUSINESS_SEATS,
+  MAX_PREMIUM_MONTHS,
+  MIN_BUSINESS_SEATS,
+  MIN_PREMIUM_MONTHS,
+  PREMIUM_PRICE_PER_MONTH,
   createBusinessPayment,
   createPremiumPayment,
   getFreeSubscriptionStatus,
@@ -125,6 +133,13 @@ const staticPages = {
   },
 }
 
+const premiumMonthPresets = [3, 6, 12, 24]
+const businessSeatOptions = Array.from(
+  { length: MAX_BUSINESS_SEATS - MIN_BUSINESS_SEATS + 1 },
+  (_, index) => MIN_BUSINESS_SEATS + index,
+)
+const formatUsd = (amount: number) => `$${amount.toFixed(2)}`
+
 function App() {
   const [openedFaq, setOpenedFaq] = useState<number | null>(null)
   const [isPremiumPaymentLoading, setIsPremiumPaymentLoading] = useState(false)
@@ -141,10 +156,14 @@ function App() {
   const [isBusinessPaymentLoading, setIsBusinessPaymentLoading] = useState(false)
   const [businessPaymentError, setBusinessPaymentError] = useState('')
   const [businessCheckoutUrl, setBusinessCheckoutUrl] = useState('')
+  const [premiumMonths, setPremiumMonths] = useState(MIN_PREMIUM_MONTHS)
+  const [businessSeats, setBusinessSeats] = useState(MIN_BUSINESS_SEATS)
   const paymentFlowIdRef = useRef(0)
   const businessPaymentFlowIdRef = useRef(0)
   const currentPath = window.location.pathname.toLowerCase()
   const isPaymentReturnPage = currentPath === '/premium-payment-success' || currentPath === '/premium-payment-failure'
+  const premiumTotal = premiumMonths * PREMIUM_PRICE_PER_MONTH
+  const businessTotal = businessSeats * BUSINESS_PRICE_PER_SEAT
 
   useEffect(() => {
     if (!isPaymentReturnPage) {
@@ -267,7 +286,7 @@ function App() {
     paymentFlowIdRef.current = flowId
 
     try {
-      const paymentData = await createPremiumPayment(token)
+      const paymentData = await createPremiumPayment(token, premiumMonths)
 
       if (paymentFlowIdRef.current !== flowId) {
         return
@@ -339,7 +358,7 @@ function App() {
     businessPaymentFlowIdRef.current = flowId
 
     try {
-      const paymentData = await createBusinessPayment(token)
+      const paymentData = await createBusinessPayment(token, businessSeats)
 
       if (businessPaymentFlowIdRef.current !== flowId) {
         return
@@ -472,10 +491,99 @@ function App() {
                 accentWord="Premium"
                 accentClass="text-[#d10d90]"
                 subtitle="A classic VPN with strong privacy and region switching"
-                price="from 4.00 $ /month"
+                price="$4.00/month · 3-month minimum"
                 highlighted
                 onGet={handlePremiumGetClick}
                 isGetLoading={isPremiumPaymentLoading}
+                getLabel={`Pay ${formatUsd(premiumTotal)}`}
+                purchaseControls={
+                  <div className="relative mt-6 overflow-hidden rounded-[18px] border border-[#343e54] bg-[linear-gradient(145deg,#101827_0%,#090e18_68%)] p-4 shadow-[0_18px_50px_rgba(0,0,0,0.22)] sm:p-5">
+                    <div className="pointer-events-none absolute -right-16 -top-20 h-44 w-44 rounded-full bg-[#c339f4]/10 blur-3xl" />
+                    <div className="relative flex items-start justify-between gap-4">
+                      <div>
+                        <p id="premium-term-label" className="text-[15px] font-semibold text-[#edf0f5] sm:text-[17px]">
+                          Subscription term
+                        </p>
+                        <p className="mt-1 text-[12px] text-[#8f99aa] sm:text-[13px]">
+                          Choose between {MIN_PREMIUM_MONTHS} and {MAX_PREMIUM_MONTHS} months
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-full border border-[#f4ad61]/30 bg-[#f4ad61]/10 px-3 py-1 text-[12px] font-semibold text-[#f5ba78]">
+                        $4 / month
+                      </span>
+                    </div>
+
+                    <div
+                      role="group"
+                      aria-labelledby="premium-term-label"
+                      className="relative mt-4 grid grid-cols-[48px_1fr_48px] items-stretch overflow-hidden rounded-[14px] border border-[#39455d] bg-[#070c14] shadow-inner sm:grid-cols-[54px_1fr_54px]"
+                    >
+                      <button
+                        type="button"
+                        aria-label="Decrease subscription term"
+                        disabled={isPremiumPaymentLoading || premiumMonths <= MIN_PREMIUM_MONTHS}
+                        onClick={() => setPremiumMonths((months) => Math.max(MIN_PREMIUM_MONTHS, months - 1))}
+                        className="flex min-h-16 items-center justify-center border-r border-[#303a4e] text-[#e6eaf1] transition hover:bg-white/[0.06] hover:text-[#f4b36b] focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f4ad61] disabled:cursor-not-allowed disabled:opacity-30"
+                      >
+                        <Minus className="h-5 w-5" aria-hidden="true" />
+                      </button>
+
+                      <div className="flex min-w-0 flex-col items-center justify-center px-2 py-2 text-center" aria-live="polite">
+                        <span className="text-[25px] font-bold leading-none tracking-[-0.02em] text-white sm:text-[28px]">
+                          {premiumMonths}
+                        </span>
+                        <span className="mt-1 text-[12px] font-medium uppercase tracking-[0.14em] text-[#929caf]">
+                          {premiumMonths === 1 ? 'month' : 'months'}
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        aria-label="Increase subscription term"
+                        disabled={isPremiumPaymentLoading || premiumMonths >= MAX_PREMIUM_MONTHS}
+                        onClick={() => setPremiumMonths((months) => Math.min(MAX_PREMIUM_MONTHS, months + 1))}
+                        className="flex min-h-16 items-center justify-center border-l border-[#303a4e] text-[#e6eaf1] transition hover:bg-white/[0.06] hover:text-[#f4b36b] focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f4ad61] disabled:cursor-not-allowed disabled:opacity-30"
+                      >
+                        <Plus className="h-5 w-5" aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    <div className="relative mt-3 grid grid-cols-4 gap-2" aria-label="Popular subscription terms">
+                      {premiumMonthPresets.map((months) => {
+                        const isSelected = premiumMonths === months
+
+                        return (
+                          <button
+                            key={months}
+                            type="button"
+                            disabled={isPremiumPaymentLoading}
+                            aria-pressed={isSelected}
+                            onClick={() => setPremiumMonths(months)}
+                            className={`h-9 rounded-[9px] border text-[12px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f4ad61] disabled:cursor-not-allowed disabled:opacity-60 sm:text-[13px] ${
+                              isSelected
+                                ? 'border-[#f4ad61] bg-[#f4ad61] text-[#24170a] shadow-[0_0_18px_rgba(244,173,97,0.2)]'
+                                : 'border-[#303a4e] bg-[#111827] text-[#aeb6c4] hover:border-[#59667d] hover:text-white'
+                            }`}
+                          >
+                            {months} mo
+                          </button>
+                        )
+                      })}
+                    </div>
+
+                    <div className="relative mt-4 flex items-end justify-between gap-4 border-t border-[#283246] pt-4">
+                      <div>
+                        <p className="text-[13px] text-[#8f99aa]">Total due today</p>
+                        <p className="mt-0.5 text-[12px] text-[#697487]">
+                          {formatUsd(PREMIUM_PRICE_PER_MONTH)} × {premiumMonths} months
+                        </p>
+                      </div>
+                      <strong className="shrink-0 text-[26px] font-bold leading-none tracking-[-0.03em] text-[#f4b36b]" aria-live="polite">
+                        {formatUsd(premiumTotal)}
+                      </strong>
+                    </div>
+                  </div>
+                }
                 features={[
                   { icon: <Globe className="h-6 w-6 md:h-[30px] md:w-[30px]" />, text: 'Access to any sites and apps' },
                   { icon: <Download className="h-6 w-6 md:h-[30px] md:w-[30px]" />, text: 'Unlimited traffic at high speed' },
@@ -529,16 +637,37 @@ function App() {
               <p className="mt-4 text-[17px] leading-[1.45] text-[#9ca4b2] sm:text-[20px] md:text-[22px] lg:text-[24px]">
                 We'll set up a fast and stable VPN for your company's employees
               </p>
-              <div className="mt-7 flex flex-col items-start gap-3 sm:mt-10 sm:flex-row sm:items-center sm:gap-5">
+              <div className="mt-6 max-w-[420px] rounded-[14px] border border-[#293247] bg-[#0a101b] p-4">
+                <label htmlFor="business-seats" className="block text-[14px] font-semibold text-[#d9dee8] sm:text-[16px]">
+                  Number of seats
+                </label>
+                <select
+                  id="business-seats"
+                  value={businessSeats}
+                  disabled={isBusinessPaymentLoading}
+                  onChange={(event) => setBusinessSeats(Number(event.target.value))}
+                  className="mt-2 h-11 w-full rounded-[10px] border border-[#354158] bg-[#111927] px-3 text-[15px] font-medium text-[#eef2f7] outline-none transition focus:border-[#f4ad61] disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  {businessSeatOptions.map((seats) => (
+                    <option key={seats} value={seats}>
+                      {seats} seats — {formatUsd(seats * BUSINESS_PRICE_PER_SEAT)}
+                    </option>
+                  ))}
+                </select>
+                <div className="mt-3 flex items-center justify-between gap-3 text-[14px] sm:text-[16px]">
+                  <span className="text-[#9ea8b8]">$8.00 per seat · minimum 4</span>
+                  <strong className="shrink-0 text-[#f4b36b]">{formatUsd(businessTotal)}</strong>
+                </div>
+              </div>
+              <div className="mt-5 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
                 <button
                   type="button"
                   onClick={handleBusinessGetClick}
                   disabled={isBusinessPaymentLoading}
                   className="inline-flex h-11 w-full items-center justify-center rounded-[12px] border border-[#f4ad61] px-6 text-[18px] font-bold text-[#f4ad61] transition hover:bg-[#f4ad61]/10 disabled:cursor-not-allowed disabled:opacity-75 sm:h-12 sm:w-auto sm:min-w-36 sm:text-[20px]"
                 >
-                  {isBusinessPaymentLoading ? 'Processing...' : 'Get'}
+                  {isBusinessPaymentLoading ? 'Processing...' : `Pay ${formatUsd(businessTotal)}`}
                 </button>
-                <span className="text-[18px] text-[#9ea6b4] sm:text-[20px] md:text-[22px]">8$ month per user</span>
               </div>
             </div>
             <div className="relative">
@@ -710,7 +839,9 @@ function App() {
             <div className="flex items-center justify-between border-b border-[#172234] px-4 py-3">
               <div>
                 <h3 className="text-[18px] font-bold text-[#eef1f6]">Complete payment</h3>
-                <p className="mt-0.5 text-[13px] text-[#9ea7b6]">Sunhill Secure VPN Premium</p>
+                <p className="mt-0.5 text-[13px] text-[#9ea7b6]">
+                  Sunhill Secure VPN Premium · {premiumMonths} months · {formatUsd(premiumTotal)}
+                </p>
               </div>
               <button
                 type="button"
@@ -743,7 +874,9 @@ function App() {
             <div className="flex items-center justify-between border-b border-[#172234] px-4 py-3">
               <div>
                 <h3 className="text-[18px] font-bold text-[#eef1f6]">Complete payment</h3>
-                <p className="mt-0.5 text-[13px] text-[#9ea7b6]">Sunhill Secure VPN Business</p>
+                <p className="mt-0.5 text-[13px] text-[#9ea7b6]">
+                  Sunhill Secure VPN Business · {businessSeats} seats · {formatUsd(businessTotal)}
+                </p>
               </div>
               <button
                 type="button"

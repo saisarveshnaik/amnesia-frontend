@@ -12,6 +12,8 @@ type ProductCardProps = {
   isGetLoading?: boolean
   isSubscribed?: boolean
   onViewCode?: () => void
+  purchaseControls?: ReactNode
+  getLabel?: string
 }
 
 function ProductCard({
@@ -26,6 +28,8 @@ function ProductCard({
   isGetLoading = false,
   isSubscribed = false,
   onViewCode,
+  purchaseControls,
+  getLabel = 'Get',
 }: ProductCardProps) {
   return (
     <article
@@ -40,6 +44,7 @@ function ProductCard({
       </h3>
       <p className="mt-4 text-[17px] font-normal leading-[1.45] text-[#c9ced8] sm:text-[19px] md:text-[22px] lg:text-[24px]">{subtitle}</p>
       <p className="mt-5 text-[21px] font-medium tracking-[-0.02em] text-[#e4e6eb] sm:text-[24px]">{price}</p>
+      {purchaseControls}
 
       {isSubscribed ? (
         <div className="mt-6 flex h-11 w-full items-center justify-between rounded-[12px] border border-[#2f7d52] bg-[#0f2419] px-4 text-[15px] font-semibold text-[#5fe3a0] sm:mt-7 sm:h-12 sm:text-[16px]">
@@ -61,7 +66,7 @@ function ProductCard({
               : 'border-[#f4ad61] text-[#f5b56d] hover:bg-[#f4ad61]/10'
           } disabled:cursor-not-allowed disabled:opacity-75`}
         >
-          {isGetLoading ? 'Processing...' : 'Get'}
+          {isGetLoading ? 'Processing...' : getLabel}
         </button>
       )}
 

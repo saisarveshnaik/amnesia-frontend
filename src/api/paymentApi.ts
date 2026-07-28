@@ -5,6 +5,10 @@ export type CreatePaymentResponse = {
   status: string
   amount: number
   currency: string
+  product: string
+  quantity: number
+  quantityUnit: 'months' | 'seats'
+  unitAmount: number
   checkoutUrl: string
 }
 
@@ -74,18 +78,23 @@ const callPaymentApi = async <T>(url: string, token: string, options: RequestIni
   return data.data
 }
 
-export const createPremiumPayment = (token: string) =>
+export const PREMIUM_PRICE_PER_MONTH = 4
+export const MIN_PREMIUM_MONTHS = 3
+export const MAX_PREMIUM_MONTHS = 24
+export const BUSINESS_PRICE_PER_SEAT = 8
+export const MIN_BUSINESS_SEATS = 4
+export const MAX_BUSINESS_SEATS = 100
+
+export const createPremiumPayment = (token: string, months: number) =>
   callPaymentApi<CreatePaymentResponse>(PAYMENT_ENDPOINTS.create, token, {
     method: 'POST',
-    body: JSON.stringify({}),
+    body: JSON.stringify({ product: 'amnezia_premium', quantity: months }),
   })
 
-export const BUSINESS_AMOUNT_PER_USER = 8
-
-export const createBusinessPayment = (token: string) =>
+export const createBusinessPayment = (token: string, seats: number) =>
   callPaymentApi<CreatePaymentResponse>(PAYMENT_ENDPOINTS.create, token, {
     method: 'POST',
-    body: JSON.stringify({ amount: BUSINESS_AMOUNT_PER_USER, currency: 'USD', product: 'amnezia_business' }),
+    body: JSON.stringify({ product: 'amnezia_business', quantity: seats }),
   })
 
 export const getPaymentStatus = (token: string, transactionId: string) =>
