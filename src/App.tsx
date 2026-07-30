@@ -25,8 +25,10 @@ import SectionHeading from './components/SectionHeading'
 import { getAuthToken, getStoredUser } from './auth/storage'
 import {
   BUSINESS_PRICE_PER_SEAT,
+  MAX_BUSINESS_MONTHS,
   MAX_BUSINESS_SEATS,
   MAX_PREMIUM_MONTHS,
+  MIN_BUSINESS_MONTHS,
   MIN_BUSINESS_SEATS,
   MIN_PREMIUM_MONTHS,
   PREMIUM_PRICE_PER_MONTH,
@@ -138,6 +140,10 @@ const businessSeatOptions = Array.from(
   { length: MAX_BUSINESS_SEATS - MIN_BUSINESS_SEATS + 1 },
   (_, index) => MIN_BUSINESS_SEATS + index,
 )
+const businessMonthOptions = Array.from(
+  { length: MAX_BUSINESS_MONTHS - MIN_BUSINESS_MONTHS + 1 },
+  (_, index) => MIN_BUSINESS_MONTHS + index,
+)
 const formatUsd = (amount: number) => `$${amount.toFixed(2)}`
 
 function App() {
@@ -158,12 +164,14 @@ function App() {
   const [businessCheckoutUrl, setBusinessCheckoutUrl] = useState('')
   const [premiumMonths, setPremiumMonths] = useState(MIN_PREMIUM_MONTHS)
   const [businessSeats, setBusinessSeats] = useState(MIN_BUSINESS_SEATS)
+  const [businessMonths, setBusinessMonths] = useState(MIN_BUSINESS_MONTHS)
   const paymentFlowIdRef = useRef(0)
   const businessPaymentFlowIdRef = useRef(0)
   const currentPath = window.location.pathname.toLowerCase()
   const isPaymentReturnPage = currentPath === '/premium-payment-success' || currentPath === '/premium-payment-failure'
   const premiumTotal = premiumMonths * PREMIUM_PRICE_PER_MONTH
-  const businessTotal = businessSeats * BUSINESS_PRICE_PER_SEAT
+  const businessMonthlyTotal = businessSeats * BUSINESS_PRICE_PER_SEAT
+  const businessTotal = businessMonthlyTotal * businessMonths
 
   useEffect(() => {
     if (!isPaymentReturnPage) {
@@ -358,7 +366,7 @@ function App() {
     businessPaymentFlowIdRef.current = flowId
 
     try {
-      const paymentData = await createBusinessPayment(token, businessSeats)
+      const paymentData = await createBusinessPayment(token, businessSeats, businessMonths)
 
       if (businessPaymentFlowIdRef.current !== flowId) {
         return
@@ -637,26 +645,64 @@ function App() {
               <p className="mt-4 text-[17px] leading-[1.45] text-[#9ca4b2] sm:text-[20px] md:text-[22px] lg:text-[24px]">
                 We'll set up a fast and stable VPN for your company's employees
               </p>
-              <div className="mt-6 max-w-[420px] rounded-[14px] border border-[#293247] bg-[#0a101b] p-4">
-                <label htmlFor="business-seats" className="block text-[14px] font-semibold text-[#d9dee8] sm:text-[16px]">
-                  Number of seats
-                </label>
-                <select
-                  id="business-seats"
-                  value={businessSeats}
-                  disabled={isBusinessPaymentLoading}
-                  onChange={(event) => setBusinessSeats(Number(event.target.value))}
-                  className="mt-2 h-11 w-full rounded-[10px] border border-[#354158] bg-[#111927] px-3 text-[15px] font-medium text-[#eef2f7] outline-none transition focus:border-[#f4ad61] disabled:cursor-not-allowed disabled:opacity-70"
-                >
-                  {businessSeatOptions.map((seats) => (
-                    <option key={seats} value={seats}>
-                      {seats} seats — {formatUsd(seats * BUSINESS_PRICE_PER_SEAT)}
-                    </option>
-                  ))}
-                </select>
-                <div className="mt-3 flex items-center justify-between gap-3 text-[14px] sm:text-[16px]">
-                  <span className="text-[#9ea8b8]">$8.00 per seat · minimum 4</span>
-                  <strong className="shrink-0 text-[#f4b36b]">{formatUsd(businessTotal)}</strong>
+              <div className="mt-6 max-w-[520px] rounded-[16px] border border-[#293247] bg-[linear-gradient(145deg,#0d1522_0%,#080e18_100%)] p-4 shadow-[0_16px_44px_rgba(0,0,0,0.2)] sm:p-5">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="business-seats" className="block text-[14px] font-semibold text-[#d9dee8] sm:text-[15px]">
+                      Number of seats
+                    </label>
+                    <select
+                      id="business-seats"
+                      value={businessSeats}
+                      disabled={isBusinessPaymentLoading}
+                      onChange={(event) => setBusinessSeats(Number(event.target.value))}
+                      className="mt-2 h-11 w-full rounded-[10px] border border-[#354158] bg-[#111927] px-3 text-[14px] font-medium text-[#eef2f7] outline-none transition focus:border-[#f4ad61] disabled:cursor-not-allowed disabled:opacity-70"
+                    >
+                      {businessSeatOptions.map((seats) => (
+                        <option key={seats} value={seats}>
+                          {seats} seats
+                        </option>
+                      ))}
+                    </select>
+                    <p className="mt-2 text-[12px] text-[#8994a6]">$8.00 per seat · minimum 4</p>
+                  </div>
+
+                  <div>
+                    <label htmlFor="business-months" className="block text-[14px] font-semibold text-[#d9dee8] sm:text-[15px]">
+                      Subscription term
+                    </label>
+                    <select
+                      id="business-months"
+                      value={businessMonths}
+                      disabled={isBusinessPaymentLoading}
+                      onChange={(event) => setBusinessMonths(Number(event.target.value))}
+                      className="mt-2 h-11 w-full rounded-[10px] border border-[#354158] bg-[#111927] px-3 text-[14px] font-medium text-[#eef2f7] outline-none transition focus:border-[#f4ad61] disabled:cursor-not-allowed disabled:opacity-70"
+                    >
+                      {businessMonthOptions.map((months) => (
+                        <option key={months} value={months}>
+                          {months} months
+                        </option>
+                      ))}
+                    </select>
+                    <p className="mt-2 text-[12px] text-[#8994a6]">3-month minimum · up to 24</p>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex items-end justify-between gap-4 border-t border-[#283246] pt-4">
+                  <div>
+                    <p className="text-[13px] text-[#9ea8b8]">Total due today</p>
+                    <p className="mt-1 text-[12px] text-[#717d90]">
+                      {formatUsd(BUSINESS_PRICE_PER_SEAT)} × {businessSeats} seats × {businessMonths} months
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <strong className="block text-[24px] font-bold leading-none text-[#f4b36b]" aria-live="polite">
+                      {formatUsd(businessTotal)}
+                    </strong>
+                    <span className="mt-1 block text-[11px] text-[#717d90]">
+                      {formatUsd(businessMonthlyTotal)} / month
+                    </span>
+                  </div>
                 </div>
               </div>
               <div className="mt-5 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
@@ -875,7 +921,7 @@ function App() {
               <div>
                 <h3 className="text-[18px] font-bold text-[#eef1f6]">Complete payment</h3>
                 <p className="mt-0.5 text-[13px] text-[#9ea7b6]">
-                  Sunhill Secure VPN Business · {businessSeats} seats · {formatUsd(businessTotal)}
+                  Sunhill Secure VPN Business · {businessSeats} seats · {businessMonths} months · {formatUsd(businessTotal)}
                 </p>
               </div>
               <button
