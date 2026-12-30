@@ -19,9 +19,11 @@ import FAQItem from './components/FAQItem'
 import FeatureCard from './components/FeatureCard'
 import Footer from './components/Footer'
 import Hero from './components/Hero'
+import LegalPage from './components/LegalPage'
 import Navbar from './components/Navbar'
 import ProductCard from './components/ProductCard'
 import SectionHeading from './components/SectionHeading'
+import { legalPages } from './legal/legalContent'
 import { getAuthToken, getStoredUser } from './auth/storage'
 import {
   BUSINESS_PRICE_PER_SEAT,
@@ -224,6 +226,25 @@ function App() {
   }
 
   const staticPage = staticPages[currentPath as keyof typeof staticPages]
+  const legalPage = legalPages[currentPath]
+
+  if (legalPage) {
+    return (
+      <div className="min-h-screen bg-[#04070e] text-white">
+        <Navbar
+          logo={logoMain}
+          githubIcon={githubIcon}
+          langIcon={languageIcon}
+          chevronDown={chevronDown}
+        />
+
+        <main className="mx-auto w-full max-w-[2200px] px-[15px] pb-12 pt-10 sm:px-5 md:px-[30px] md:pt-16 xl:px-[70px]">
+          <LegalPage document={legalPage} currentPath={currentPath} />
+          <Footer logo={logoMain} />
+        </main>
+      </div>
+    )
+  }
 
   if (staticPage || currentPath === '/blog') {
     return (

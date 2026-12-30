@@ -42,8 +42,11 @@ function Footer({ logo }: FooterProps) {
       </div>
 
       <div className="space-y-3 py-6 text-center text-[11px] text-[#7f8899] sm:text-[12px] md:space-y-4 md:py-8 md:text-[14px]">
-        <p>Privacy and Acceptable Use Policy</p>
-        <p>Payment and Terms of Use Policy</p>
+        <nav aria-label="Legal" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+          <a className="transition-colors hover:text-[#f6b45e]" href="/privacy-policy">Privacy Policy</a>
+          <a className="transition-colors hover:text-[#f6b45e]" href="/refund-policy">Refund Policy</a>
+          <a className="transition-colors hover:text-[#f6b45e]" href="/terms-of-service">Terms of Service</a>
+        </nav>
         <p>(c) 2026 Sunhill Secure VPN. All rights reserved. Sun Hill Services LP (UK registration SL035113). Address: 101 Rose Street Lane Edinburgh Scotland UK - EH23JG</p>
       </div>
     </footer>
